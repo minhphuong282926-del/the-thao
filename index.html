@@ -192,6 +192,9 @@ main{flex:1;overflow-y:auto;padding-left:max(16px,env(safe-area-inset-left,0px))
 .fab{background:conic-gradient(from 200deg,#FF6B6B,#FFB84D,#FFE66D,#4ADE80,#22D3EE,#818CF8,#F472B6,#FF6B6B)!important;border-radius:50%!important;border:4px solid var(--surface);box-shadow:0 8px 22px rgba(120,80,200,.35)!important}
 .fab svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 
+.searchbar{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);font-size:15px;text-align:left}
+.searchbar span{color:var(--muted)}
+.btn:disabled{opacity:.5}
 /* tab bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));pointer-events:none;z-index:5}
 .tabbar nav{pointer-events:auto;max-width:456px;margin:0 auto;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 30px rgba(20,50,40,.16);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:6px}
@@ -355,7 +358,7 @@ function vHome(){const t=totals(day),goal=kcalGoal(),left=goal-t.kcal+t.burn,mg=
   const mealName=MEALS.find(x=>x.id===sm.meal).n;
   return `<div class="view">
   <div class="band">
-    <div class="brand"><b>Sống Khỏe <em>🌿</em></b><div class="r"><button class="ibtn" data-act="search" aria-label="Xem lịch sử tập">${search}</button><button class="avatar" data-act="settings" aria-label="Cài đặt">${esc(init)}</button></div></div>
+    <div class="brand"><b>Sống Khỏe <em>🌿</em></b><div class="r"><button class="ibtn" data-act="search" aria-label="Tra calo món ăn">${search}</button><button class="avatar" data-act="settings" aria-label="Cài đặt">${esc(init)}</button></div></div>
     <div><h1>${hi}${S.profile.name?', '+esc(S.profile.name.trim().split(/\s+/).pop()):''}!</h1><div class="sub"><span class="goaltag">${GOALS[S.profile.goal].n}</span>${st?`🔥 ${st} ngày tập liên tục`:'Hôm nay vận động chút nhé'}</div></div>
     ${dateBar()}
   </div>
@@ -416,6 +419,7 @@ function vTrain(){const m=monday(new Date()),s=trainedSet();let wkN=0,wkMin=0,wk
 function vFood(){const t=totals(day),goal=kcalGoal(),mg=macroGoal();const ms=S.meals.filter(m=>m.date===day);
   return `<div class="view">
   <div class="top"><h1>Ăn uống<span class="sub">Mục tiêu ${fmt(goal)} kcal mỗi ngày</span></h1><button class="iconbtn" data-act="settings" aria-label="Cài đặt">${gear}</button></div>
+  <button class="searchbar" data-act="lookup">🔍 <span>Tra calo món ăn: phở, cơm tấm, trà sữa…</span></button>
   ${dateBar()}
   <div class="card"><div class="label">Đã ăn</div><div class="big num">${fmt(t.kcal)} <span style="font-size:16px;color:var(--muted);font-weight:600">/ ${fmt(goal+t.burn)} kcal</span></div>
     <div class="bar" style="margin:10px 0 16px"><i style="width:${Math.min(100,t.kcal/Math.max(1,goal+t.burn)*100)}%;${t.kcal>goal+t.burn?'background:var(--bad)':''}"></i></div>
@@ -493,7 +497,9 @@ $('#main').addEventListener('click',e=>{const el=e.target.closest('button');if(!
   else if(d.act==='editplan'){editPlan=!editPlan;render()}
   else if(d.act==='sprev'){statOff--;render()}
   else if(d.act==='snext'){if(statOff<0){statOff++;render()}}
-  else if(d.act==='search'||d.act==='gotrain'){tab='train';render();$('#main').scrollTop=0}
+  else if(d.act==='search')openLookup();
+  else if(d.act==='lookup')openLookup();
+  else if(d.act==='gotrain'){tab='train';render();$('#main').scrollTop=0}
   else if(d.sugw)openWorkout(null,{sport:d.sugw,min:+d.min});
   else if(d.sugm)openMeal(null,d.ml,FOODS.find(f=>f[0]===d.sugm));
   else if(d.addmeal)openMeal(null,d.addmeal);
@@ -516,9 +522,10 @@ function openMenu(){openSheet(`${head('Ghi mới')}<div class="menu">
   <button data-m="w"><span>🏃</span>Buổi tập<small>Môn, thời gian, calo</small></button>
   <button data-m="m"><span>🍜</span>Bữa ăn<small>Món, calo, đạm/tinh bột/béo</small></button>
   <button data-m="water"><span>💧</span>Uống 1 ly nước<small>+250 ml</small></button>
-  <button data-m="kg"><span>⚖️</span>Cân nặng<small>Theo dõi bằng biểu đồ</small></button></div>
+  <button data-m="kg"><span>⚖️</span>Cân nặng<small>Theo dõi bằng biểu đồ</small></button>
+  <button data-m="look" style="grid-column:1/-1;flex-direction:row;align-items:center"><span>🔍</span><div>Tra calo món ăn<br><small>Không biết món có bao nhiêu calo, đạm? Tra ở đây</small></div></button></div>
   <div class="calcnote">Sẽ ghi vào: <b>${dayName(day)}</b></div>`,sh=>sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
-    if(m==='w')openWorkout();else if(m==='m')openMeal();else if(m==='kg')openWeight();else{S.water[day]=(S.water[day]||0)+250;save();closeSheet();render();toast('💧 +250 ml')}}))}
+    if(m==='w')openWorkout();else if(m==='m')openMeal();else if(m==='look')openLookup();else if(m==='kg')openWeight();else{S.water[day]=(S.water[day]||0)+250;save();closeSheet();render();toast('💧 +250 ml')}}))}
 
 function openWorkout(w,pre){const isNew=!w;w=w?{...w}:{sport:'run',min:30,date:day,kcal:0,sets:'',reps:'',kg:'',note:'',...pre};let touched=!isNew;
   openSheet(`${head(isNew?'Ghi buổi tập':'Sửa buổi tập')}
@@ -551,6 +558,7 @@ function openMeal(m,meal,food){const isNew=!m;m=m?{...m}:food?{meal:meal||defMea
   openSheet(`${head(isNew?'Ghi bữa ăn':'Sửa bữa ăn')}
   <div class="seg s4">${MEALS.map(g=>`<button data-ml="${g.id}" aria-pressed="${m.meal===g.id}">${g.e} ${({b:'Sáng',l:'Trưa',d:'Tối',s:'Ăn vặt'})[g.id]}</button>`).join('')}</div>
   ${isNew?`<div class="field"><span>Chọn nhanh ${recent.length?'(món gần đây trước)':''}</span><div class="presets">${presets.map((f,i)=>`<button class="chip" data-pf="${i}">${esc(f[0])} <small>${f[1]}</small></button>`).join('')}</div></div>`:''}
+  ${isNew?`<button class="btn soft wide" id="mLook">🔍 Không biết calo? Tra trong ${LOOK.length} món</button>`:''}
   <label class="field"><span>Tên món</span><input class="in" id="mName" value="${esc(m.name)}" placeholder="Ví dụ: Phở bò"></label>
   <label class="field"><span>Calo</span><div class="unitwrap"><input class="in num big-in" id="mK" inputmode="numeric" value="${m.kcal}" placeholder="0"><span class="u">kcal</span></div></label>
   <div class="grid3"><label class="field"><span>Đạm (g)</span><input class="in num" id="mP" inputmode="decimal" value="${m.p}" placeholder="0"></label>
@@ -560,6 +568,7 @@ function openMeal(m,meal,food){const isNew=!m;m=m?{...m}:food?{meal:meal||defMea
   <label class="field"><span>Ngày</span><input class="in" type="date" id="mDate" value="${m.date}" max="${today()}"></label>
   <div class="actions">${isNew?'':'<button class="btn danger" id="mDel">Xóa</button>'}<button class="btn" id="mSave">Lưu</button></div>`,sh=>{
     const q=s=>sh.querySelector(s);
+    if(q('#mLook'))q('#mLook').onclick=()=>openLookup(m.meal);
     sh.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{m.meal=b.dataset.ml;sh.querySelectorAll('[data-ml]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
     sh.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{const f=presets[+b.dataset.pf];q('#mName').value=f[0];q('#mK').value=f[1];q('#mP').value=f[2];q('#mC').value=f[3];q('#mF').value=f[4];sh.querySelectorAll('[data-pf]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
     q('#mSave').onclick=()=>{const p=num(q('#mP').value),c=num(q('#mC').value),f=num(q('#mF').value);let k=num(q('#mK').value);if(!k)k=p*4+c*4+f*9;
@@ -577,6 +586,220 @@ function openWeight(){const ex=S.weights.find(w=>w.date===day);
     sh.querySelector('#kgSave').onclick=()=>{const kg=num(sh.querySelector('#kg').value);if(kg<20||kg>300){toast('Nhập cân nặng hợp lệ (kg)');return}const date=sh.querySelector('#kgDate').value||day;
       S.weights=S.weights.filter(w=>w.date!==date);S.weights.push({date,kg});save();closeSheet();render();toast('⚖️ Đã ghi '+fmt1(kg)+' kg')};
     const del=sh.querySelector('#kgDel');if(del)del.onclick=()=>{S.weights=S.weights.filter(w=>w.date!==day);save();closeSheet();render();toast('Đã xóa')}})}
+
+/* ---------- tra calo: kho món ăn (số ước lượng cho 1 phần thường gặp) ---------- */
+const FOOD_DB=`#🍜|Món nước
+Phở bò|1 tô|450|25|55|12
+Phở gà|1 tô|400|28|50|8
+Bún bò Huế|1 tô|480|26|55|16
+Bún riêu cua|1 tô|420|20|55|12
+Bún chả|1 phần|550|25|60|22
+Bún thịt nướng|1 tô|500|22|62|17
+Bún mắm|1 tô|520|28|58|18
+Bún cá|1 tô|400|25|52|9
+Bún đậu mắm tôm|1 mẹt|650|28|60|32
+Bún mọc|1 tô|420|22|55|12
+Hủ tiếu|1 tô|420|20|58|10
+Hủ tiếu bò kho|1 tô|520|26|60|18
+Mì Quảng|1 tô|500|24|60|16
+Cao lầu|1 tô|480|22|62|14
+Bánh canh cua|1 tô|450|20|60|13
+Bánh canh giò heo|1 tô|520|24|58|20
+Miến gà|1 tô|380|24|50|8
+Mì vằn thắn|1 tô|420|20|55|12
+Cháo lòng|1 tô|400|20|40|17
+Cháo gà|1 tô|300|18|40|7
+Cháo trắng|1 tô|180|4|38|1
+Mì gói|1 gói|350|7|48|14
+Mì xào bò|1 đĩa|600|28|70|22
+Lẩu thái|1 chén|250|18|12|14
+#🍚|Cơm
+Cơm trắng|1 chén|200|4|45|0
+Cơm gạo lứt|1 chén|180|4|38|2
+Cơm tấm sườn|1 đĩa|620|28|75|22
+Cơm tấm sườn bì chả|1 đĩa|780|35|80|33
+Cơm gà|1 đĩa|600|32|70|18
+Cơm gà xối mỡ|1 đĩa|750|35|75|33
+Cơm chiên dương châu|1 đĩa|650|18|85|25
+Cơm rang dưa bò|1 đĩa|650|25|80|24
+Cơm văn phòng|1 phần|650|28|80|22
+Cơm thịt kho trứng|1 phần|700|30|72|32
+Cơm cá kho|1 phần|550|28|70|16
+Cơm sườn ram|1 phần|680|30|75|27
+Cơm bò lúc lắc|1 phần|700|35|72|28
+Cơm niêu cá kho tộ|1 phần|600|30|75|18
+#🥖|Bánh, xôi, cuốn
+Bánh mì thịt|1 ổ|420|18|50|15
+Bánh mì trứng|1 ổ|380|14|48|14
+Bánh mì không|1 ổ|250|8|50|2
+Bánh mì chảo|1 phần|600|28|50|30
+Bánh mì gà xé|1 ổ|400|24|50|11
+Xôi mặn|1 gói|480|14|70|15
+Xôi gà|1 gói|500|22|72|13
+Xôi đậu xanh|1 gói|400|10|80|4
+Xôi xéo|1 gói|450|10|75|12
+Bánh cuốn|1 đĩa|380|14|60|9
+Bánh xèo|1 cái|300|9|30|16
+Bánh khọt|5 cái|300|8|30|16
+Bánh bao nhân thịt|1 cái|320|11|45|10
+Bánh chưng|1/4 cái|380|12|55|12
+Bánh tráng trộn|1 bịch|300|8|40|12
+Bánh tráng nướng|1 cái|250|9|30|10
+Gỏi cuốn|2 cuốn|180|10|26|3
+Chả giò|3 cuốn|300|9|21|20
+Bột chiên|1 đĩa|450|10|55|21
+#🍗|Thịt, cá, trứng
+Ức gà|100g chín|165|31|0|4
+Ức gà 150g|150g chín|250|46|0|5
+Đùi gà|1 cái|250|25|0|16
+Thịt heo nạc|100g chín|145|27|0|4
+Thịt ba chỉ|100g chín|520|9|0|53
+Sườn nướng|1 miếng|280|20|6|19
+Thịt kho|100g|300|18|6|22
+Thịt bò nạc|100g chín|200|28|0|9
+Thịt bò 100g|100g|220|26|0|12
+Cá hồi|100g|208|22|0|13
+Cá hồi 150g|150g|310|33|0|19
+Cá basa|100g|120|18|0|5
+Cá thu|100g|200|21|0|13
+Cá ngừ hộp|1 hộp 150g|180|40|0|2
+Tôm|100g|100|21|0|1
+Mực|100g|92|16|3|1
+Trứng gà|1 quả|72|6|0|5
+Trứng luộc (2 quả)|2 quả|140|12|1|10
+Trứng chiên|1 quả|100|6|0|8
+Lòng trắng trứng|1 quả|17|4|0|0
+Trứng vịt lộn|1 quả|180|14|4|12
+Đậu hũ|100g|76|8|2|5
+Đậu hũ 150g|150g|120|13|3|7
+Đậu hũ chiên|100g|270|17|9|20
+Chả lụa|100g|230|15|3|18
+Xúc xích|1 cây|150|6|3|13
+#🥦|Rau, củ
+Rau luộc|1 đĩa|50|3|8|1
+Rau xào|1 đĩa|120|3|9|8
+Salad rau|1 đĩa|150|4|12|9
+Canh rau|1 chén|40|2|6|1
+Canh chua cá|1 tô|180|18|12|6
+Khoai lang (1 củ)|1 củ 150g|130|2|30|0
+Khoai tây luộc|1 củ|130|3|30|0
+Bắp luộc|1 trái|150|5|32|2
+Bơ|1/2 trái|160|2|9|15
+Đậu bắp luộc|1 đĩa|35|2|7|0
+#🍌|Trái cây
+Chuối|1 trái|105|1|27|0
+Táo|1 trái|95|0|25|0
+Cam|1 trái|62|1|15|0
+Xoài|1 trái|200|3|50|1
+Dưa hấu|1 miếng 300g|90|2|23|0
+Đu đủ|1 chén|60|1|15|0
+Thanh long|1/2 trái|100|2|22|1
+Ổi|1 trái|70|3|14|1
+Nho|1 chén|100|1|27|0
+Sầu riêng|2 múi 100g|150|2|27|5
+Mít|5 múi 100g|95|2|23|1
+Chôm chôm|10 trái|80|1|20|0
+#🧋|Đồ uống
+Cà phê đen không đường|1 ly|5|0|0|0
+Cà phê đen đường|1 ly|60|0|15|0
+Cà phê sữa đá|1 ly|150|2|24|5
+Bạc xỉu|1 ly|200|4|30|7
+Trà sữa|1 ly|350|3|55|12
+Trà sữa trân châu|1 ly size M|400|4|65|13
+Trà đào|1 ly|150|0|37|0
+Nước mía|1 ly|180|0|45|0
+Sinh tố bơ|1 ly|350|4|45|18
+Nước cam ép|1 ly|120|2|28|1
+Sữa tươi 180ml|1 hộp có đường|140|5|18|5
+Sữa tươi không đường|1 hộp 180ml|115|6|9|6
+Sữa đậu nành|1 ly|120|7|12|5
+Sữa chua|1 hũ có đường|100|4|15|3
+Sữa chua không đường|1 hũ|65|4|6|3
+Nước ngọt (1 lon)|330ml|140|0|35|0
+Bia (1 lon)|330ml|150|1|13|0
+#🍪|Ăn vặt
+Snack khoai tây|1 gói 30g|160|2|15|10
+Bánh quy|3 cái|150|2|20|7
+Socola|1 thanh 40g|210|3|24|12
+Kem|1 cây|200|3|24|10
+Hạt điều|30g|165|5|9|13
+Đậu phộng|30g|170|7|5|14
+Bắp rang bơ|1 bịch vừa|400|6|45|22
+Chè đậu|1 ly|280|6|58|3
+Bánh flan|1 cái|130|4|20|4
+Khô gà|50g|180|20|8|7
+#💪|Đồ tập gym
+Whey (1 muỗng)|1 muỗng 30g|120|24|3|2
+Yến mạch 50g|50g khô|190|7|33|3
+Bơ đậu phộng|1 muỗng|95|4|3|8
+Granola|50g|230|5|32|9
+Thanh protein|1 thanh|200|20|22|7
+Sữa tăng cơ (mass)|1 muỗng|380|25|60|5
+#🍔|Đồ ăn nhanh
+Gà rán|1 miếng|290|20|10|19
+Khoai tây chiên|1 phần vừa|340|4|44|16
+Hamburger bò|1 cái|500|25|40|26
+Pizza|1 miếng|285|12|36|10
+Mì Ý sốt bò bằm|1 đĩa|650|28|80|22
+Sushi|8 miếng|350|14|60|5
+Cơm cuộn kimbap|1 cuộn|450|12|75|11
+Tokbokki|1 phần|450|8|90|5`;
+const LOOK=[];const CATS=[];{let cat=null;FOOD_DB.split('\n').forEach(l=>{if(l[0]==='#'){const[e,n]=l.slice(1).split('|');cat={e,n};CATS.push(cat);return}
+  const[n,sv,k,p,c,f]=l.split('|');LOOK.push({n,sv,k:+k,p:+p,c:+c,f:+f,cat:cat.n,e:cat.e})})}
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+LOOK.forEach(x=>x.key=norm(x.n+' '+x.cat));
+function lookSearch(q,cat){const w=norm(q).split(' ').filter(Boolean);let r=LOOK.filter(x=>(!cat||x.cat===cat)&&w.every(t=>x.key.includes(t)));
+  // món tự ghi trước đây
+  if(w.length){const seen=new Set(r.map(x=>x.n));[...S.meals].reverse().forEach(m=>{if(m.name&&!seen.has(m.name)&&w.every(t=>norm(m.name).includes(t))){seen.add(m.name);r.push({n:m.name,sv:'món bạn từng ghi',k:m.kcal,p:m.p,c:m.c,f:m.f,e:'⭐',cat:'Của tôi'})}})}
+  const score=x=>{const ws=norm(x.n).split(' ');return w.reduce((a,t)=>a+(ws.includes(t)?3:ws.some(y=>y.startsWith(t))?2:0),0)+(norm(x.n).startsWith(w[0]||'')?1:0)};
+  if(w.length)r=r.map((x,i)=>[x,score(x),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(z=>z[0]);return r}
+let lookQ='',lookCat='',lookMeal=null;
+function lookRow(x,i){return `<button class="row" data-li="${i}"><div class="av" style="--h:${x.cat==='Của tôi'?45:(CATS.findIndex(c=>c.n===x.cat)*47+20)%360}">${x.e}</div><div class="mid"><div class="t1">${esc(x.n)}</div><div class="t2">${esc(x.sv)} · Đạm ${fmt1(x.p)}g</div></div><div class="amt num">${fmt(x.k)}<small>kcal</small></div></button>`}
+function openLookup(meal){lookMeal=meal||null;let res=[];
+  openSheet(`${head('🔍 Tra calo món ăn')}
+  <input class="in" id="lq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Gõ tên món, ví dụ: phở, bánh mì, trà sữa" value="${esc(lookQ)}">
+  <div class="presets" id="lcats"><button class="chip" data-lc="" aria-pressed="${!lookCat}">Tất cả</button>${CATS.map(c=>`<button class="chip" data-lc="${esc(c.n)}" aria-pressed="${lookCat===c.n}">${c.e} ${c.n}</button>`).join('')}</div>
+  <div id="lres" style="display:flex;flex-direction:column;gap:8px"></div>`,sh=>{
+    const q=s=>sh.querySelector(s);
+    const draw=()=>{res=lookSearch(lookQ,lookCat);const box=q('#lres');
+      box.innerHTML=(res.length?`<div class="calcnote">${res.length} món${lookQ||lookCat?'':' — bấm vào món để xem chi tiết và ghi lại'}</div>`+res.slice(0,80).map(lookRow).join(''):`<div class="empty">Chưa có “${esc(lookQ)}” trong kho món.</div>`)
+       +(lookQ.trim().length>=2?`<button class="btn ghost wide" id="loff">🌐 Tìm “${esc(lookQ.trim())}” trên mạng<br><small style="font-weight:500;color:var(--muted)">dành cho đồ đóng gói: sữa, bánh kẹo, nước uống…</small></button><div id="loffres" style="display:flex;flex-direction:column;gap:8px"></div>`:'')
+       +`<button class="btn soft wide" id="lmanual">✏️ Tự nhập món khác</button>`;
+      box.querySelectorAll('[data-li]').forEach(b=>b.onclick=()=>openFood(res[+b.dataset.li]));
+      const off=q('#loff');if(off)off.onclick=()=>searchOnline(lookQ.trim(),q('#loffres'),off);
+      q('#lmanual').onclick=()=>openMeal(null,lookMeal||undefined)};
+    q('#lq').oninput=e=>{lookQ=e.target.value;draw()};
+    sh.querySelectorAll('[data-lc]').forEach(b=>b.onclick=()=>{lookCat=b.dataset.lc;sh.querySelectorAll('[data-lc]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+    draw()})}
+async function searchOnline(term,box,btn){btn.disabled=true;box.innerHTML='<div class="empty">Đang tìm…</div>';
+  try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch('https://search.openfoodfacts.org/search?page_size=15&fields=product_name,product_name_vi,brands,nutriments,serving_size,serving_quantity&q='+encodeURIComponent(term),{signal:ctl.signal});clearTimeout(to);
+    const d=await r.json();const items=(d.hits||[]).map(h=>{const n=h.nutriments||{};const k=n['energy-kcal_100g'];if(k==null)return null;
+      const g=num(h.serving_quantity)||0;const m=g?g/100:1;const br=Array.isArray(h.brands)?h.brands.join(', '):(h.brands||'');
+      return{n:(h.product_name_vi||h.product_name||term)+(br?' · '+String(br).replace(/xx:/g,''):''),sv:g?`1 phần (${h.serving_size||g+'g'})`:'100g/100ml',k:Math.round(k*m),p:Math.round((n.proteins_100g||0)*m*10)/10,c:Math.round((n.carbohydrates_100g||0)*m*10)/10,f:Math.round((n.fat_100g||0)*m*10)/10,e:'📦',cat:'Đồ đóng gói'}}).filter(Boolean);
+    box.innerHTML=items.length?'<div class="calcnote">Kết quả từ Open Food Facts (do cộng đồng đóng góp, nên xem thêm nhãn trên bao bì):</div>'+items.map((x,i)=>lookRow(x,i).replace('data-li','data-oi')).join(''):'<div class="empty">Không tìm thấy trên mạng. Thử gõ tên hãng, ví dụ “vinamilk”, “oishi”.</div>';
+    box.querySelectorAll('[data-oi]').forEach(b=>b.onclick=()=>openFood(items[+b.dataset.oi]))}
+  catch(e){box.innerHTML='<div class="empty">Không kết nối được. Kiểm tra mạng rồi thử lại nhé.</div>'}btn.disabled=false}
+function openFood(x){let mult=1,meal=lookMeal||defMeal();
+  openSheet(`<h3><button data-back style="color:var(--mint-deep)">‹ Tra món</button><button data-close>Đóng</button></h3>
+  <div style="display:flex;gap:14px;align-items:center"><div class="av" style="width:58px;height:58px;font-size:30px;border-radius:18px">${x.e}</div><div><div style="font-size:20px;font-weight:800;line-height:1.25">${esc(x.n)}</div><div class="calcnote">${esc(x.sv)}</div></div></div>
+  <div class="field"><span>Bạn ăn bao nhiêu?</span><div class="seg s4" id="fm">${[[.5,'½ phần'],[1,'1 phần'],[1.5,'1½ phần'],[2,'2 phần']].map(([v,n])=>`<button data-mu="${v}" aria-pressed="${v===1}">${n}</button>`).join('')}</div></div>
+  <div id="fbody"></div>
+  <div class="seg s4">${MEALS.map(g=>`<button data-ml="${g.id}" aria-pressed="${meal===g.id}">${g.e} ${({b:'Sáng',l:'Trưa',d:'Tối',s:'Ăn vặt'})[g.id]}</button>`).join('')}</div>
+  <button class="btn wide" id="fadd">+ Ghi vào ${dayName(day).toLowerCase()}</button>`,sh=>{
+    const q=s=>sh.querySelector(s);
+    const draw=()=>{const k=x.k*mult,p=x.p*mult,c=x.c*mult,f=x.f*mult,goal=kcalGoal(),mg=macroGoal(),wk=curWeight();
+      const walk=Math.round(k/(3.8*3.5*wk/200)),run=Math.round(k/(9.8*3.5*wk/200));
+      q('#fbody').innerHTML=`<div class="card" style="text-align:center"><div class="label">Năng lượng</div><div class="big num" style="color:var(--mint-deep)">${fmt(k)} <span style="font-size:18px">kcal</span></div><div class="calcnote">Bằng ${Math.round(k/goal*100)}% lượng calo cả ngày của bạn (${fmt(goal)} kcal)</div></div>
+      <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${[['🥩 Đạm',p,mg.p,'var(--coral)'],['🍚 Tinh bột',c,mg.c,'var(--sun-ink)'],['🧈 Béo',f,mg.f,'var(--lav-ink)']].map(([n,v,g,col])=>`<div class="tile" style="padding:12px"><small>${n}</small><b class="num" style="color:${col}">${fmt1(v)}g</b><small>${Math.round(v/Math.max(1,g)*100)}% nhu cầu ngày</small></div>`).join('')}</div>
+      <div class="card" style="padding:14px"><div class="label" style="margin-bottom:6px">Muốn đốt hết phần này cần</div><div style="display:flex;justify-content:space-around;font-weight:700"><span>🚶 Đi bộ ${walk} phút</span><span>🏃 Chạy ${run} phút</span></div></div>
+      ${p/Math.max(1,k)*400>=30?'<div class="hint">💪 Món giàu đạm — tốt cho tăng cơ và no lâu.</div>':k>=600?'<div class="hint">⚠️ Món khá nhiều calo, nên ăn kèm rau và bớt cơm/nước béo.</div>':''}`};
+    sh.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{mult=+b.dataset.mu;sh.querySelectorAll('[data-mu]').forEach(y=>y.setAttribute('aria-pressed',y===b));draw()});
+    sh.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{meal=b.dataset.ml;sh.querySelectorAll('[data-ml]').forEach(y=>y.setAttribute('aria-pressed',y===b))});
+    q('[data-back]').onclick=()=>openLookup(lookMeal);
+    q('#fadd').onclick=()=>{const r1=v=>Math.round(v*mult*10)/10;S.meals.push({id:uid(),meal,name:x.n+(mult!==1?' ×'+String(mult).replace('.',','):''),kcal:Math.round(x.k*mult),p:r1(x.p),c:r1(x.c),f:r1(x.f),date:day});
+      save();closeSheet();render();toast('🍽️ Đã ghi '+x.n)};
+    draw()})}
 
 function openSettings(first){const p={...S.profile};
   openSheet(`${head(first?'Chào bạn! 👋':'Cài đặt')}
